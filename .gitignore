@@ -1,0 +1,14 @@
+.streamlit/secrets.toml
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+node_modules/
+components/python_editor/frontend/dist/
+.DS_Store
+test-results/
+playwright-report/
