@@ -69,9 +69,12 @@ function finish(data) {
   $('grading').textContent = 'Awaiting server output check. Algorithm requires interviewer review';
   $('runtime').textContent = 'Clear the entire editor to reset your run.';
   render(); emit();
+  if (state.remaining > 0) load();
 }
 $('run').onclick = () => {
   if (!state.start()) return;
+  lastReport = null; $('stdout').textContent = ''; $('stderr').textContent = '';
+  $('grading').textContent = ''; $('truncated').textContent = ''; $('expected').hidden = true;
   current = {attempt_id: crypto.randomUUID(), attempt_number: state.attempt, code: state.code};
   latest = {stdout: '', stderr: '', truncated: false};
   started = performance.now(); $('status').textContent = 'Running…'; render();

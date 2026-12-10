@@ -22,7 +22,9 @@ test('reports are shared, password-gated, downloadable, and survive candidate de
   await frame.locator('#run').click();
   await expect(frame.locator('#grading')).toContainText('Output check passed', {timeout:15000});
   await frame.locator('.cm-content').fill('print("edited")');
-  await expect(frame.locator('#run')).toBeDisabled();
+  await expect(frame.locator('#runtime')).toHaveText('Python ready', {timeout:90000});
+  await expect(frame.locator('#run')).toBeEnabled();
+  await expect(frame.locator('#allowance')).toHaveText('Runs remaining: 1');
   await frame.locator('.cm-content').fill('');
   await expect(frame.locator('#stdout')).toBeEmpty();
   await page.getByRole('button', {name:'Leave room'}).click();

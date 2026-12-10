@@ -19,17 +19,22 @@ test('real Pyodide worker: snapshot, rerun stability, resets, errors, timeout', 
   await code(page, 'print("Prime")'); await page.locator('#run').click();
   await expect(page.locator('#status')).toContainText('Execution completed');
   await expect(page.locator('#stdout')).toHaveText('Prime');
-  await code(page, 'print("ordinary edit")'); await expect(page.locator('#run')).toBeDisabled();
+  await code(page, 'print("ordinary edit")');
+  await expect(page.locator('#runtime')).toHaveText('Python ready', {timeout:90000});
+  await expect(page.locator('#run')).toBeEnabled();
+  await expect(page.locator('#allowance')).toHaveText('Runs remaining: 1');
   const first = await page.evaluate(() => window.reports[0].reports[0]);
   expect(first.code).toBe('print("Prime")');
   await page.evaluate(id => window.postMessage({type:'streamlit:render', args:{session_id:'test', acknowledged:[id], results:{[id]:'Output check passed'}}}, '*'), first.attempt_id);
   await expect(page.locator('#grading')).toContainText('Output check passed');
   expect(await page.evaluate(() => window.reports.length)).toBe(1);
-  await code(page, ''); await expect(page.locator('#stdout')).toBeEmpty();
-  await expect(page.locator('#runtime')).toHaveText('Python ready', {timeout:90000});
+
   await code(page, 'print("Prime")\nraise ValueError("bad")'); await page.locator('#run').click();
   await expect(page.locator('#status')).toContainText('Error');
   await expect(page.locator('#stderr')).toContainText('ValueError');
+  await code(page, 'print("edited after two runs")');
+  await expect(page.locator('#run')).toBeDisabled();
+  await expect(page.locator('#allowance')).toHaveText('Runs remaining: 0');
   await code(page, ''); await expect(page.locator('#runtime')).toHaveText('Python ready', {timeout:90000});
   await code(page, 'while True: pass'); await page.locator('#run').click();
   await expect(page.locator('.cm-content')).toHaveAttribute('contenteditable', 'false');
@@ -41,7 +46,7 @@ test('load failure does not consume run', async ({page}) => {
   await page.goto('http://127.0.0.1:5173');
   await page.evaluate(() => window.postMessage({type:'streamlit:render', args:{session_id:'failure'}}, '*'));
   await expect(page.locator('#runtime')).toContainText('loading failed');
-  await expect(page.locator('#allowance')).toHaveText('Runs remaining: 1');
+  await expect(page.locator('#allowance')).toHaveText('Runs remaining: 2');
 });
 test('syntax errors, exact stream capture, output truncation and fresh globals', async ({page}) => {
   await boot(page);

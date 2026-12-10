@@ -103,7 +103,7 @@ def connected():
 connected()
 st.subheader('Python · Task 99991')
 st.text('Write Python code to determine whether 99991 is a prime number.\n\nPrint exactly one of these results:\nPrime\nNot prime\n\nYou may use loops and if/else. Do not use input().\nYou do not need to define a function.')
-st.write('You have one run. After running, you must clear the entire editor before you can run again.')
+st.write('You have two runs. After using both runs, you must clear the entire editor to reset your allowance to two.')
 from components.python_editor import python_editor, BUILD
 if not (BUILD / 'index.html').exists():
     st.error('Bundled editor assets are missing. Restore the components/python_editor/static folder from the project.')
