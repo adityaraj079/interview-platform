@@ -1,4 +1,4 @@
-"""Process-local report collection. Contents never go to disk or an email service."""
+"""Process-local report collection. GitHub backups are managed separately by github_backup.py."""
 from dataclasses import asdict
 import hashlib
 import hmac

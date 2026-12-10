@@ -5,6 +5,7 @@ import streamlit as st
 from interview.models import Report, Submission
 from interview.grading import grade, REVIEW_NOTICE
 from interview.presence import Presence
+from interview.github_backup import GitHubBackup
 from interview.reports import ReportStore, password_matches, access_token, report_text, export_reports
 
 st.set_page_config(page_title='Python Interview Room', page_icon='🐍', layout='wide')
@@ -21,7 +22,27 @@ def setting(key, default=''):
 def services():
     return Presence(), ReportStore()
 
+@st.cache_resource
+def backup_service(token, repository, branch):
+    return GitHubBackup(token, repository, branch)
+
 presence, reports = services()
+backup = backup_service(str(setting('GITHUB_BACKUP_TOKEN')), str(setting('GITHUB_BACKUP_REPO')),
+                        str(setting('GITHUB_BACKUP_BRANCH', 'main')))
+
+@st.fragment(run_every='3s')
+def backup_status(submission, interviewer=False):
+    status = backup.status(submission)
+    st.write(f'Attempt {submission.report.attempt_number} · GitHub backup: {status["state"]}')
+    if status['state'] == 'Failed':
+        st.warning(status['detail'])
+    if status['state'] in ('Failed', 'Not saved'):
+        if st.button('Retry GitHub backup', key=f'backup-{submission.session_id}-{submission.report.attempt_id}-{interviewer}'):
+            backup.enqueue(submission)
+            st.rerun(scope='fragment')
+    if interviewer and status['state'] == 'Saved':
+        st.caption('Saved file: ' + status['detail'])
+
 st.title('Python Interview Room')
 view = st.sidebar.radio('Open', ['Candidate room', 'Interviewer reports'])
 if view == 'Interviewer reports':
@@ -44,7 +65,12 @@ if view == 'Interviewer reports':
     if st.button('Lock reports'):
         st.session_state.pop('report_access', None)
         st.rerun()
-    st.caption('Reports stay in server memory until the app restarts. Download them before stopping the app. Downloaded files are not password-encrypted.')
+    st.caption('This view lists reports received since this server started. Confirm GitHub backup: Saved before deleting or restarting the app. Downloaded files are not encrypted.')
+    if not backup.configured:
+        st.error('GitHub backups are NOT configured. Add GITHUB_BACKUP_TOKEN and GITHUB_BACKUP_REPO in Streamlit Secrets. Reports currently exist only in memory.')
+    else:
+        st.info('Recover older saved reports directly from the private backup repository, even after deleting this app.')
+        st.link_button('Open GitHub backup repository', f'https://github.com/{backup.repository}')
     st.button('Refresh reports')
     captured = reports.snapshot()
     if not captured:
@@ -59,6 +85,7 @@ if view == 'Interviewer reports':
                 st.text(f'Session: {submission.session_id}')
                 st.write(grade(r))
                 st.caption(REVIEW_NOTICE)
+                backup_status(submission, interviewer=True)
                 st.code(r.code, language='python')
                 st.text(report_text(submission))
                 st.download_button('Download report (TXT)', report_text(submission),
@@ -67,7 +94,9 @@ if view == 'Interviewer reports':
     st.stop()
 
 if 'identity' not in st.session_state:
-    st.write('Your code, output, name, and evaluation results will be available to the interviewer in a password-protected reports area each time you run your code. Reports are held in server memory until the app restarts; the application does not save them to a database or send emails. The interviewer can download and retain report copies.')
+    st.write('Each time you run your code, your name, code, output, and evaluation results are shared with the interviewer. When GitHub backups are configured, the app saves these reports in a private GitHub repository, where GitHub and repository collaborators may retain and access them, including in Git history. The interviewer can also download report copies. No email is sent.')
+    if not backup.configured:
+        st.warning('GitHub backups are not configured. Reports are currently kept only in memory and will be lost if the app restarts.')
     with st.form('join'):
         name = st.text_input('Candidate name', max_chars=80)
         code = st.text_input('Shared room access code', type='password', max_chars=256)
@@ -124,6 +153,7 @@ if event is not None:
             st.session_state.last_attempt = report.attempt_number
             submission = Submission.capture(name, session_id, report)
             reports.add(submission)
+            backup.enqueue(submission)
             st.session_state.submissions[report.attempt_id] = submission
             st.session_state.results[report.attempt_id] = grade(report)
         if received:
@@ -131,4 +161,6 @@ if event is not None:
     except (ValueError, TypeError, KeyError, OverflowError):
         st.error('An invalid execution report was rejected.')
 
-st.caption('Completed runs are available in the password-protected interviewer reports area. No email is sent.')
+st.caption('Completed runs are available to the interviewer. Only a GitHub backup marked Saved is confirmed as backed up.')
+for submission in st.session_state.submissions.values():
+    backup_status(submission)

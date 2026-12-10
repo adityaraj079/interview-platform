@@ -79,7 +79,7 @@ def test_frontend_has_no_server_secrets_or_persistent_storage():
     assert scripts
     for script in scripts:
         content = script.read_text()
-        for private in ['REPORT_PASSWORD', 'ROOM_ACCESS_CODE']:
+        for private in ['REPORT_PASSWORD', 'ROOM_ACCESS_CODE', 'GITHUB_BACKUP_TOKEN']:
             assert private not in content
     source = '\n'.join(p.read_text() for p in (root / 'src').glob('*.js'))
     assert 'localStorage' not in source and 'sessionStorage' not in source
