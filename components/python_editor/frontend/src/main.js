@@ -83,7 +83,7 @@ function finish(data) {
     $('files').append(link);
   }
   $('grading').textContent = 'Awaiting server output check. Algorithm requires interviewer review';
-  $('runtime').textContent = 'Clear the entire editor to reset your run.';
+  $('runtime').textContent = 'Clear the entire editor to restore all 10 runs.';
   render(); emit();
   if (state.remaining > 0) load();
 }

@@ -18,6 +18,8 @@ test('reports are shared, password-gated, downloadable, and survive candidate de
   await expect(page.getByText('Connected now: Browser test candidate')).toBeVisible();
   await expect(page.getByText('input.csv · First 5 records', {exact:true})).toBeVisible();
   await expect(page.locator('[data-testid="stDataFrame"]')).toBeVisible();
+  await expect(page.getByText('Example output', {exact:true})).toBeVisible();
+  await expect(page.getByText('40 35 25', {exact:true})).toBeVisible();
   const frame = page.frameLocator('iframe[title="components.python_editor.private_python_editor"]');
   await expect(frame.locator('#runtime')).toHaveText('Python ready', {timeout:90000});
   const solution = `import csv
@@ -40,7 +42,7 @@ print(*map(len, groups))`;
   await frame.locator('.cm-content').fill('print("edited")');
   await expect(frame.locator('#runtime')).toHaveText('Python ready', {timeout:90000});
   await expect(frame.locator('#run')).toBeEnabled();
-  await expect(frame.locator('#allowance')).toHaveText('Runs remaining: 1');
+  await expect(frame.locator('#allowance')).toHaveText('Runs remaining: 9');
   await frame.locator('.cm-content').fill('');
   await expect(frame.locator('#stdout')).toBeEmpty();
   await page.getByRole('button', {name:'Leave room'}).click();
