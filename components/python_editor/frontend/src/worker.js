@@ -10,12 +10,21 @@ try {
   for (const key of ['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'importScripts', 'Worker', 'SharedWorker', 'indexedDB', 'caches']) {
     try { Object.defineProperty(self, key, {value: undefined, writable: false, configurable: false}); } catch {}
   }
-  send({type: 'ready'});
+  send({type: 'loaded'});
 } catch {
   send({type: 'load-error'});
 }
-let used = false;
+let used = false, directory, filenames;
 self.onmessage = event => {
+  if (event.data.type === 'init' && !directory) {
+    try {
+      directory = runtime.FS.cwd();
+      filenames = event.data.filenames;
+      runtime.FS.writeFile('input.csv', event.data.input);
+      send({type: 'ready'});
+    } catch { send({type: 'load-error'}); }
+    return;
+  }
   if (used || !runtime || event.data.type !== 'run') return;
   used = true;
   const captured = {stdout: '', stderr: '', truncated: false};
@@ -55,7 +64,18 @@ self.onmessage = event => {
     stream.destroy();
   }
   sys.destroy();
-  send({type: 'done', ...captured, status, exception});
+  const files = {};
+  for (const name of filenames) {
+    const path = directory + '/' + name;
+    try {
+      const info = runtime.FS.lstat(path);
+      if (!runtime.FS.isFile(info.mode)) continue;
+      if (info.size > 16000) { captured.truncated = true; continue; }
+      const bytes = runtime.FS.readFile(path);
+      files[name] = new TextDecoder('utf-8', {fatal: true}).decode(bytes);
+    } catch { /* Missing or unreadable output is reported by the grader. */ }
+  }
+  send({type: 'done', ...captured, status, exception, files});
 };
 
 })();

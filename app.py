@@ -3,7 +3,7 @@ import os
 from uuid import uuid4
 import streamlit as st
 from interview.models import Report, Submission
-from interview.grading import grade, REVIEW_NOTICE
+from interview.grading import grade, REVIEW_NOTICE, EXPECTED, INPUT, TASK
 from interview.presence import Presence
 from interview.reports import ReportStore, password_matches, access_token, report_text, export_reports
 
@@ -61,14 +61,19 @@ if view == 'Interviewer reports':
                 st.write(grade(r))
                 st.caption(REVIEW_NOTICE)
                 st.code(r.code, language='python')
-                st.text(report_text(submission))
+                for filename, contents in r.files:
+                    st.download_button(f'Download {filename}', contents, file_name=filename, mime='text/csv',
+                                       key=f'{submission.session_id}-{r.attempt_id}-{filename}')
+                st.text(f'Printed counts: {r.stdout.strip() or "(none)"}\nExpected counts: {EXPECTED}')
+                if r.stderr or r.exception:
+                    st.text(r.stderr + r.exception)
                 st.download_button('Download report (TXT)', report_text(submission),
                     file_name=f'interview-{submission.session_id}-{r.attempt_id}.txt', mime='text/plain',
                     key=f'download-{submission.session_id}-{r.attempt_id}')
     st.stop()
 
 if 'identity' not in st.session_state:
-    st.write('Your code, output, name, and evaluation results will be available to the interviewer in a password-protected reports area each time you run your code. Reports are held in server memory until the app restarts; the application does not save them to a database or send emails. The interviewer can download and retain report copies.')
+    st.write('Your code, output files, printed results, name, and evaluation results will be available to the interviewer in a password-protected reports area each time you run your code. Reports are held in server memory until the app restarts; the application does not save them to a database or send emails. The interviewer can download and retain report copies.')
     with st.form('join'):
         name = st.text_input('Candidate name', max_chars=80)
         code = st.text_input('Shared room access code', type='password', max_chars=256)
@@ -102,8 +107,19 @@ def connected():
     st.write('Connected now: ' + ', '.join(presence.connected()))
     st.caption('Names are self-reported. Disconnected participants expire after 30 seconds.')
 connected()
-st.subheader('Python · Task 99991')
-st.text('Write Python code to determine whether 99991 is a prime number.\n\nPrint exactly one of these results:\nPrime\nNot prime\n\nYou may use loops and if/else. Do not use input().\nYou do not need to define a function.')
+st.subheader(TASK)
+st.markdown("""Read **`input.csv`** in Python. It is already in your working directory and contains 100 records with four columns (`A,B,C,D`).
+
+**1. Create three CSV files.** Keep the header and original field values. Put each record in exactly one file.
+
+- **`numbers.csv`** — all four fields contain only digits (0–9).
+- **`characters.csv`** — all fields are filled and at least one contains a letter or other non-digit.
+- **`empty.csv`** — any field is blank or whitespace only. This rule takes priority, even when another field contains text.
+
+**2. Print the three record counts** in the order above, separated by spaces, without labels or headers. The counts must add up to 100.
+""")
+st.download_button('Download input.csv', INPUT, file_name='input.csv', mime='text/csv', on_click='ignore')
+st.caption('Use the Python standard library, including csv. Close your files before the program ends.')
 st.write('You have two runs. After using both runs, you must clear the entire editor to reset your allowance to two.')
 from components.python_editor import python_editor, BUILD
 if not (BUILD / 'index.html').exists():
@@ -126,7 +142,7 @@ if event is not None:
             submission = Submission.capture(name, session_id, report)
             reports.add(submission)
             st.session_state.submissions[report.attempt_id] = submission
-            st.session_state.results[report.attempt_id] = grade(report)
+            st.session_state.results[report.attempt_id] = {'verdict': grade(report), 'expected': EXPECTED}
         if received:
             st.rerun()
     except (ValueError, TypeError, KeyError, OverflowError):

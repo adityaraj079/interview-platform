@@ -6,7 +6,7 @@ async function boot(page) {
     window.addEventListener('message', e => {
       if (e.data.type === 'streamlit:setComponentValue') window.reports.push(e.data.value);
     });
-    window.postMessage({type:'streamlit:render', args:{session_id:'test', acknowledged:[], results:{}}}, '*');
+    window.postMessage({type:'streamlit:render', args:{session_id:'test', input_csv:'A,B,C,D\n1,2,3,4\n', filenames:['numbers.csv','characters.csv','empty.csv'], acknowledged:[], results:{}}}, '*');
   });
   await expect(page.locator('#runtime')).toHaveText('Python ready', {timeout:90000});
 }
@@ -16,20 +16,20 @@ async function code(page, text) {
 test('real Pyodide worker: snapshot, rerun stability, resets, errors, timeout', async ({page}) => {
   await boot(page);
   await expect(page.locator('#run')).toBeDisabled();
-  await code(page, 'print("Prime")'); await page.locator('#run').click();
+  await code(page, 'print("sample")'); await page.locator('#run').click();
   await expect(page.locator('#status')).toContainText('Execution completed');
-  await expect(page.locator('#stdout')).toHaveText('Prime');
+  await expect(page.locator('#stdout')).toHaveText('sample');
   await code(page, 'print("ordinary edit")');
   await expect(page.locator('#runtime')).toHaveText('Python ready', {timeout:90000});
   await expect(page.locator('#run')).toBeEnabled();
   await expect(page.locator('#allowance')).toHaveText('Runs remaining: 1');
   const first = await page.evaluate(() => window.reports[0].reports[0]);
-  expect(first.code).toBe('print("Prime")');
-  await page.evaluate(id => window.postMessage({type:'streamlit:render', args:{session_id:'test', acknowledged:[id], results:{[id]:'Output check passed'}}}, '*'), first.attempt_id);
+  expect(first.code).toBe('print("sample")');
+  await page.evaluate(id => window.postMessage({type:'streamlit:render', args:{session_id:'test', acknowledged:[id], results:{[id]:{verdict:'Output check passed',expected:'1 0 0'}}}}, '*'), first.attempt_id);
   await expect(page.locator('#grading')).toContainText('Output check passed');
   expect(await page.evaluate(() => window.reports.length)).toBe(1);
 
-  await code(page, 'print("Prime")\nraise ValueError("bad")'); await page.locator('#run').click();
+  await code(page, 'print("sample")\nraise ValueError("bad")'); await page.locator('#run').click();
   await expect(page.locator('#status')).toContainText('Error');
   await expect(page.locator('#stderr')).toContainText('ValueError');
   await code(page, 'print("edited after two runs")');
@@ -51,7 +51,7 @@ test('load failure does not consume run', async ({page}) => {
 test('syntax errors, exact stream capture, output truncation and fresh globals', async ({page}) => {
   await boot(page);
   for (const [source, status] of [
-    ['secret_value = 42\nprint("Not prime", end="")', 'success'],
+    ['secret_value = 42\nprint("example", end="")', 'success'],
     ['print(secret_value)', 'error'],
     ['if :', 'error'],
     ['print("x" * 17000)', 'success'],
@@ -60,7 +60,7 @@ test('syntax errors, exact stream capture, output truncation and fresh globals',
     await expect(page.locator('#status')).not.toHaveText('Running…');
     const r = await page.evaluate(() => window.reports.at(-1).reports.at(-1));
     expect(r.status).toBe(status);
-    if (source.startsWith('secret')) expect(r.stdout).toBe('Not prime');
+    if (source.startsWith('secret')) expect(r.stdout).toBe('example');
     if (source === 'print(secret_value)') expect(r.exception).toContain('NameError');
     if (source === 'if :') expect(r.exception).toContain('SyntaxError');
     if (source.includes('17000')) {expect(r.stdout.length).toBe(16000); expect(r.truncated).toBe(true);}

@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 import json
 import math
 from uuid import UUID
+from .grading import FILES
 
 MAX_CODE = 20000
 MAX_OUTPUT = 16000
@@ -19,6 +20,7 @@ class Report:
     status: str
     duration_ms: float
     truncated: bool
+    files: tuple[tuple[str, str], ...] = ()
 
     @classmethod
     def parse(cls, value):
@@ -38,7 +40,12 @@ class Report:
         duration = value['duration_ms']
         if type(duration) not in (int, float) or not math.isfinite(duration) or not 0 <= duration <= 86400000:
             raise ValueError('Invalid duration')
-        return cls(**value)
+        files = value['files']
+        if not isinstance(files, dict) or not set(files).issubset(FILES):
+            raise ValueError('Invalid filenames')
+        if any(not isinstance(data, str) or len(data.encode('utf-8')) > 16000 for data in files.values()):
+            raise ValueError('Invalid CSV output')
+        return cls(**{**value, 'files': tuple(files.items())})
 
 @dataclass(frozen=True)
 class Submission:

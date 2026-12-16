@@ -48,7 +48,7 @@ def test_interviewer_can_download_captured_reports(monkeypatch):
     st.cache_resource.clear()
     store = report_module.ReportStore()
     store.add(Submission.capture('Test candidate', str(uuid4()), Report(
-        str(uuid4()), 1, 'print("Prime")', 'Prime\n', '', '', 'success', 1, False)))
+        str(uuid4()), 1, 'print(100)', '100\n', '', '', 'success', 1, False)))
     monkeypatch.setattr(report_module, 'ReportStore', lambda: store)
     app = AppTest.from_file('app.py', default_timeout=20)
     app.secrets['ROOM_ACCESS_CODE'] = 'test-room-code'
