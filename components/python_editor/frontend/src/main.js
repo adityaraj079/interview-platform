@@ -49,7 +49,7 @@ function loadingFailed() {
   $('runtime').textContent = 'Python loading failed. Your run was not consumed.'; $('reload').hidden = false; render();
 }
 function load() {
-  stopWorker(); state.loading = true; $('runtime').textContent = 'Loading fresh Python…'; $('reload').hidden = true; render();
+  stopWorker(); state.loading = true; $('runtime').textContent = 'Loading Python and pandas…'; $('reload').hidden = true; render();
   const url = URL.createObjectURL(new Blob([workerSource], {type: 'text/javascript'}));
   worker = new Worker(url); URL.revokeObjectURL(url);
   loadTimer = setTimeout(loadingFailed, 60000);

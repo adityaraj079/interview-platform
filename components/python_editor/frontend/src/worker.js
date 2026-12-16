@@ -6,6 +6,9 @@ let runtime;
 try {
   importScripts(INDEX + 'pyodide.js');
   runtime = await loadPyodide({indexURL: INDEX, stdout: () => {}, stderr: () => {}, stdin: () => null});
+  // Download and initialize pandas before network restrictions and the run timer.
+  await runtime.loadPackage('pandas');
+  runtime.pyimport('pandas').destroy();
   // Disable common I/O escape routes after runtime assets have loaded.
   for (const key of ['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'importScripts', 'Worker', 'SharedWorker', 'indexedDB', 'caches']) {
     try { Object.defineProperty(self, key, {value: undefined, writable: false, configurable: false}); } catch {}

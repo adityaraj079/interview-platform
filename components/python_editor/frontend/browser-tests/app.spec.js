@@ -22,18 +22,21 @@ test('reports are shared, password-gated, downloadable, and survive candidate de
   await expect(page.getByText('40 35 25', {exact:true})).toBeVisible();
   const frame = page.frameLocator('iframe[title="components.python_editor.private_python_editor"]');
   await expect(frame.locator('#runtime')).toHaveText('Python ready', {timeout:90000});
-  const solution = `import csv
-with open("input.csv") as f:
-    reader = csv.reader(f)
-    header = next(reader)
-    groups = [[], [], []]
-    for row in reader:
-        index = 2 if "" in row else 0 if all(x.isdigit() for x in row) else 1
-        groups[index].append(row)
-for name, rows in zip(["numbers", "characters", "empty"], groups):
-    with open(name + ".csv", "w", newline="") as f:
-        csv.writer(f).writerows([header] + rows)
-print(*map(len, groups))`;
+  const help = page.getByText('Help with reading and writing CSV files', {exact:true});
+  const csvTab = page.getByRole('tab', {name:'Python csv'});
+  await expect(csvTab).toBeHidden();
+  await help.click();
+  await expect(csvTab).toBeVisible();
+  const example = page.locator('[data-testid="stExpander"] pre:visible');
+  const csvSource = await example.innerText();
+  await page.getByRole('tab', {name:'pandas'}).click();
+  await expect(example).toContainText('pd.read_csv');
+  const pandasSource = await example.innerText();
+  await help.click();
+  const counts = '\nprint(len(numbers), len(characters), len(empty))';
+  const solution = csvSource.replace('# Group the rows here.', `for row in rows:
+    target = empty if "" in row else numbers if all(x.isdigit() for x in row) else characters
+    target.append(row)`) + counts;
   await frame.locator('.cm-content').fill(solution);
   await frame.locator('#run').click();
   await expect(frame.locator('#grading')).toContainText('Output check passed', {timeout:15000});
@@ -43,6 +46,16 @@ print(*map(len, groups))`;
   await expect(frame.locator('#runtime')).toHaveText('Python ready', {timeout:90000});
   await expect(frame.locator('#run')).toBeEnabled();
   await expect(frame.locator('#allowance')).toHaveText('Runs remaining: 9');
+  const pandasSolution = pandasSource.replace('# Create three filtered DataFrames named numbers, characters and empty.', `missing = df.eq("").any(axis=1)
+numeric = df.apply(lambda col: col.str.isdigit()).all(axis=1)
+numbers = df[numeric]
+characters = df[~missing & ~numeric]
+empty = df[missing]`) + counts;
+  await frame.locator('.cm-content').fill(pandasSolution);
+  await frame.locator('#run').click();
+  await expect(frame.locator('#allowance')).toHaveText('Runs remaining: 8');
+  await expect(frame.locator('#grading')).toContainText('Output check passed', {timeout:15000});
+  await expect(frame.locator('#files a')).toHaveCount(3);
   await frame.locator('.cm-content').fill('');
   await expect(frame.locator('#stdout')).toBeEmpty();
   await page.getByRole('button', {name:'Leave room'}).click();
@@ -50,10 +63,14 @@ print(*map(len, groups))`;
 
   await reviewer.getByLabel('Report password').fill(process.env.E2E_REPORT_PASSWORD || 'test-report-password');
   await reviewer.getByRole('button', {name:'Unlock reports'}).click();
-  await expect(reviewer.getByText('1 completed execution(s)', {exact:true})).toBeVisible();
-  await reviewer.getByText(/Browser test candidate · Attempt 1/).click();
-  await expect(reviewer.getByText('Download numbers.csv', {exact:true})).toBeVisible();
-  await expect(reviewer.getByText('Download empty.csv', {exact:true})).toBeVisible();
+  await expect(reviewer.getByText('2 completed execution(s)', {exact:true})).toBeVisible();
+  for (const attempt of [1, 2]) {
+    const panel = reviewer.locator('[data-testid="stExpander"]').filter({hasText: 'Browser test candidate · Attempt ' + attempt});
+    await panel.locator('summary').click();
+    for (const file of ['numbers', 'characters', 'empty']) {
+      await expect(panel.getByText('Download ' + file + '.csv', {exact:true})).toBeVisible();
+    }
+  }
   const downloadPromise = reviewer.waitForEvent('download');
   await reviewer.getByText('Download all reports (JSON)', {exact:true}).click();
   const download = await downloadPromise;
