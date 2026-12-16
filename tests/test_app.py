@@ -17,6 +17,10 @@ def test_join_requires_consent_and_valid_code(monkeypatch):
     assert not app.exception
     assert app.session_state['identity'][1] == 'Candidate'
     assert not app.session_state['submissions']
+    import csv
+    from io import StringIO
+    from interview.grading import INPUT
+    assert app.dataframe[0].value.values.tolist() == list(csv.reader(StringIO(INPUT)))[1:6]
 
 
 def test_reports_require_password_and_can_be_locked():

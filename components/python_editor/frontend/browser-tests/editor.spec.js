@@ -68,3 +68,25 @@ test('syntax errors, exact stream capture, output truncation and fresh globals',
     await expect(page.locator('#runtime')).toHaveText('Python ready', {timeout:90000});
   }
 });
+
+test('Python and CSV completions, paired punctuation and indentation', async ({page}) => {
+  await page.goto('http://127.0.0.1:5173');
+  const editor = page.locator('.cm-content');
+  await editor.click();
+  await page.keyboard.type('pri');
+  await expect(page.getByRole('option', {name:'print', exact:true})).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(editor).toHaveText('print');
+  await page.keyboard.type('("');
+  await expect(editor).toHaveText('print("")');
+  await editor.fill('');
+  await page.keyboard.type('csv.rea');
+  await expect(page.getByRole('option', {name:'reader', exact:true})).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(editor).toHaveText('csv.reader');
+  await editor.fill('if True:');
+  await page.keyboard.press('End');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('x');
+  expect(await editor.locator('.cm-line').last().textContent()).toBe('    x');
+});

@@ -1,4 +1,7 @@
+import csv
 import hmac
+from io import StringIO
+from itertools import islice
 import os
 from uuid import uuid4
 import streamlit as st
@@ -118,8 +121,15 @@ st.markdown("""Read **`input.csv`** in Python. It is already in your working dir
 
 **2. Print the three record counts** in the order above, separated by spaces, without labels or headers. The counts must add up to 100.
 """)
-st.download_button('Download input.csv', INPUT, file_name='input.csv', mime='text/csv', on_click='ignore')
-st.caption('Use the Python standard library, including csv. Close your files before the program ends.')
+preview, resources = st.columns([3, 2])
+with preview:
+    st.markdown('**input.csv · First 5 records**')
+    st.dataframe(list(islice(csv.DictReader(StringIO(INPUT)), 5)), hide_index=True,
+                 width='stretch', row_height=26)
+with resources:
+    st.download_button('Download input.csv', INPUT, file_name='input.csv', mime='text/csv', on_click='ignore')
+    st.caption('Use the Python standard library, including csv. Close your files before the program ends.')
+    st.caption('Ctrl+Space shows suggestions. Enter or Tab accepts a suggestion. Esc dismisses it.')
 st.write('You have two runs. After using both runs, you must clear the entire editor to reset your allowance to two.')
 from components.python_editor import python_editor, BUILD
 if not (BUILD / 'index.html').exists():

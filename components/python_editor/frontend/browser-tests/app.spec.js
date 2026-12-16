@@ -16,6 +16,8 @@ test('reports are shared, password-gated, downloadable, and survive candidate de
   await page.getByText('I acknowledge the privacy notice.').click();
   await page.getByRole('button', {name:'Join room'}).click();
   await expect(page.getByText('Connected now: Browser test candidate')).toBeVisible();
+  await expect(page.getByText('input.csv · First 5 records', {exact:true})).toBeVisible();
+  await expect(page.locator('[data-testid="stDataFrame"]')).toBeVisible();
   const frame = page.frameLocator('iframe[title="components.python_editor.private_python_editor"]');
   await expect(frame.locator('#runtime')).toHaveText('Python ready', {timeout:90000});
   const solution = `import csv

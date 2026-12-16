@@ -1,10 +1,11 @@
 import {Streamlit} from 'streamlit-component-lib';
-import {EditorView, minimalSetup} from 'codemirror';
-import {keymap, lineNumbers, highlightActiveLineGutter} from '@codemirror/view';
-import {bracketMatching} from '@codemirror/language';
-import {autocompletion, completionKeymap, acceptCompletion} from '@codemirror/autocomplete';
+import {EditorView, basicSetup} from 'codemirror';
+import {keymap} from '@codemirror/view';
+import {indentUnit} from '@codemirror/language';
+import {indentWithTab} from '@codemirror/commands';
+import {acceptCompletion, autocompletion, ifNotIn} from '@codemirror/autocomplete';
 import {EditorState, Compartment} from '@codemirror/state';
-import {python} from '@codemirror/lang-python';
+import {python, pythonLanguage} from '@codemirror/lang-python';
 import workerSource from './worker.js?raw';
 import {RunState} from './state.js';
 import './style.css';
@@ -14,11 +15,18 @@ const $ = id => document.getElementById(id);
 const editable = new Compartment();
 let worker, timer, loadTimer, current, started, latest, lastReport, session, input, filenames;
 const pending = new Map();
-const editor = new EditorView({parent: $('editor'), state: EditorState.create({doc: '', extensions: [minimalSetup, lineNumbers(), highlightActiveLineGutter(), bracketMatching(), python(),
-  // Show hints without preselecting or accepting them with Enter/Tab.
-  // Omit closeBrackets: typing punctuation never adds code automatically.
-  autocompletion({selectOnOpen: false, defaultKeymap: false}),
-  keymap.of(completionKeymap.filter(binding => binding.run !== acceptCompletion)),
+const csvMembers = ['reader', 'writer', 'DictReader', 'DictWriter', 'Sniffer',
+  'QUOTE_ALL', 'QUOTE_MINIMAL', 'QUOTE_NONE', 'QUOTE_NONNUMERIC'].map(label => ({
+    label, type: label.startsWith('QUOTE_') ? 'constant' : 'function'
+  }));
+const csvHints = ifNotIn(['String', 'Comment'], context => {
+  const match = context.matchBefore(/\bcsv\.\w*/);
+  return match && {from: match.from + 4, options: csvMembers, validFor: /^\w*$/};
+});
+const editor = new EditorView({parent: $('editor'), state: EditorState.create({doc: '', extensions: [
+  basicSetup, python(), indentUnit.of('    '), autocompletion({interactionDelay: 0}),
+  pythonLanguage.data.of({autocomplete: csvHints}),
+  keymap.of([{key: 'Tab', run: acceptCompletion}, indentWithTab]),
   editable.of(EditorView.editable.of(true)), EditorView.contentAttributes.of({'aria-label': 'Python code editor'}),
   EditorState.transactionFilter.of(tr => tr.newDoc.length > 20000 ? [] : tr),
   EditorView.updateListener.of(update => {
