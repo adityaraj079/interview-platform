@@ -22,7 +22,7 @@ test('reports are shared, password-gated, downloadable, and survive candidate de
   await expect(page.getByText('40 35 25', {exact:true})).toBeVisible();
   const frame = page.frameLocator('iframe[title="components.python_editor.private_python_editor"]');
   await expect(frame.locator('#runtime')).toHaveText('Python ready', {timeout:90000});
-  const help = page.getByText('Help with reading and writing CSV files', {exact:true});
+  const help = page.getByText('Help with saving CSV files', {exact:true});
   const csvTab = page.getByRole('tab', {name:'Python csv'});
   await expect(csvTab).toBeHidden();
   await help.click();
@@ -30,13 +30,23 @@ test('reports are shared, password-gated, downloadable, and survive candidate de
   const example = page.locator('[data-testid="stExpander"] pre:visible');
   const csvSource = await example.innerText();
   await page.getByRole('tab', {name:'pandas'}).click();
-  await expect(example).toContainText('pd.read_csv');
+  await expect(example).toContainText('numbers.to_csv');
   const pandasSource = await example.innerText();
+  for (const snippet of [csvSource, pandasSource]) {
+    expect(snippet).not.toMatch(/input\.csv|read_csv|csv\.reader|len\(/);
+  }
   await help.click();
   const counts = '\nprint(len(numbers), len(characters), len(empty))';
-  const solution = csvSource.replace('# Group the rows here.', `for row in rows:
+  const solution = `import csv
+with open("input.csv", newline="") as file:
+    reader = csv.reader(file)
+    header = next(reader)
+    rows = list(reader)
+numbers, characters, empty = [], [], []
+for row in rows:
     target = empty if "" in row else numbers if all(x.isdigit() for x in row) else characters
-    target.append(row)`) + counts;
+    target.append(row)
+` + csvSource + counts;
   await frame.locator('.cm-content').fill(solution);
   await frame.locator('#run').click();
   await expect(frame.locator('#grading')).toContainText('Output check passed', {timeout:15000});
@@ -46,11 +56,14 @@ test('reports are shared, password-gated, downloadable, and survive candidate de
   await expect(frame.locator('#runtime')).toHaveText('Python ready', {timeout:90000});
   await expect(frame.locator('#run')).toBeEnabled();
   await expect(frame.locator('#allowance')).toHaveText('Runs remaining: 9');
-  const pandasSolution = pandasSource.replace('# Create three filtered DataFrames named numbers, characters and empty.', `missing = df.eq("").any(axis=1)
+  const pandasSolution = `import pandas as pd
+df = pd.read_csv("input.csv", dtype=str, keep_default_na=False)
+missing = df.eq("").any(axis=1)
 numeric = df.apply(lambda col: col.str.isdigit()).all(axis=1)
 numbers = df[numeric]
 characters = df[~missing & ~numeric]
-empty = df[missing]`) + counts;
+empty = df[missing]
+` + pandasSource + counts;
   await frame.locator('.cm-content').fill(pandasSolution);
   await frame.locator('#run').click();
   await expect(frame.locator('#allowance')).toHaveText('Runs remaining: 8');

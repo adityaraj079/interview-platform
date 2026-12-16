@@ -138,43 +138,26 @@ with resources:
     st.download_button('Download input.csv', INPUT, file_name='input.csv', mime='text/csv', on_click='ignore')
     st.caption('Use Python’s csv module or pandas. Both are available in the editor.')
     st.caption('Ctrl+Space shows suggestions. Enter or Tab accepts a suggestion. Esc dismisses it.')
-with st.expander('Help with reading and writing CSV files', expanded=False):
-    st.write('Choose one approach. Only input.csv is provided. Each example shows how to create the three output files once you have grouped the rows.')
+with st.expander('Help with saving CSV files', expanded=False):
     csv_tab, pandas_tab = st.tabs(['Python csv', 'pandas'])
     with csv_tab:
-        st.caption('Add each row to the appropriate list with .append(row). The writer saves the original header once per file.')
-        st.code('''import csv
+        st.caption('Use the original header and your three groups of rows.')
+        st.code("""import csv
 
-with open("input.csv", newline="") as file:
-    reader = csv.reader(file)
-    header = next(reader)
-    rows = list(reader)
-
-numbers, characters, empty = [], [], []
-# Group the rows here.
-
-def save_csv(filename, records):
+def save_csv(filename, header, records):
     with open(filename, "w", newline="") as file:
         writer = csv.writer(file)
         writer.writerow(header)
         writer.writerows(records)
 
-save_csv("numbers.csv", numbers)
-save_csv("characters.csv", characters)
-save_csv("empty.csv", empty)''', language='python')
+save_csv("numbers.csv", header, numbers)
+save_csv("characters.csv", header, characters)
+save_csv("empty.csv", header, empty)""", language='python')
     with pandas_tab:
-        st.caption('Read all fields as text and keep blank cells as empty strings. Use index=False to avoid adding an extra column.')
-        st.code('''import pandas as pd
-
-df = pd.read_csv("input.csv", dtype=str, keep_default_na=False)
-
-# Create three filtered DataFrames named numbers, characters and empty.
-# For each group, use the pattern: numbers = df[condition]
-
-numbers.to_csv("numbers.csv", index=False)
+        st.caption('Save each DataFrame without adding an index column.')
+        st.code("""numbers.to_csv("numbers.csv", index=False)
 characters.to_csv("characters.csv", index=False)
-empty.to_csv("empty.csv", index=False)''', language='python')
-    st.caption('Remember to print the three counts in the required order. Use len() to count rows in a list or DataFrame.')
+empty.to_csv("empty.csv", index=False)""", language='python')
 st.write('You have 10 runs. Clear the entire editor to reset your allowance to 10.')
 from components.python_editor import python_editor, BUILD
 if not (BUILD / 'index.html').exists():
