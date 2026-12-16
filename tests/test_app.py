@@ -1,8 +1,11 @@
+from pathlib import Path
 from streamlit.testing.v1 import AppTest
+
+APP = str(Path(__file__).resolve().parents[1] / "app.py")
 
 def test_join_requires_consent_and_valid_code(monkeypatch):
     monkeypatch.setenv('ROOM_ACCESS_CODE', 'test-room-code')
-    app = AppTest.from_file('app.py', default_timeout=20)
+    app = AppTest.from_file(APP, default_timeout=20)
     app.secrets['ROOM_ACCESS_CODE'] = 'test-room-code'
     app.secrets['REPORT_PASSWORD'] = 'test-report-password'
     app.run()
@@ -24,7 +27,7 @@ def test_join_requires_consent_and_valid_code(monkeypatch):
 
 
 def test_reports_require_password_and_can_be_locked():
-    app = AppTest.from_file('app.py', default_timeout=20)
+    app = AppTest.from_file(APP, default_timeout=20)
     app.secrets['ROOM_ACCESS_CODE'] = 'test-room-code'
     app.secrets['REPORT_PASSWORD'] = 'test-report-password'
     app.run()
@@ -54,7 +57,7 @@ def test_interviewer_can_download_captured_reports(monkeypatch):
     store.add(Submission.capture('Test candidate', str(uuid4()), Report(
         str(uuid4()), 1, 'print(100)', '100\n', '', '', 'success', 1, False)))
     monkeypatch.setattr(report_module, 'ReportStore', lambda: store)
-    app = AppTest.from_file('app.py', default_timeout=20)
+    app = AppTest.from_file(APP, default_timeout=20)
     app.secrets['ROOM_ACCESS_CODE'] = 'test-room-code'
     app.secrets['REPORT_PASSWORD'] = 'test-report-password'
     app.run()
