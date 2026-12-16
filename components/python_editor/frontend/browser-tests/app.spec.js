@@ -55,7 +55,7 @@ for row in rows:
   await frame.locator('.cm-content').fill('print("edited")');
   await expect(frame.locator('#runtime')).toHaveText('Python ready', {timeout:90000});
   await expect(frame.locator('#run')).toBeEnabled();
-  await expect(frame.locator('#allowance')).toHaveText('Runs remaining: 9');
+  await expect(frame.locator('#allowance')).toHaveText('Runs remaining: 99');
   const pandasSolution = `import pandas as pd
 df = pd.read_csv("input.csv", dtype=str, keep_default_na=False)
 missing = df.eq("").any(axis=1)
@@ -66,7 +66,7 @@ empty = df[missing]
 ` + pandasSource + counts;
   await frame.locator('.cm-content').fill(pandasSolution);
   await frame.locator('#run').click();
-  await expect(frame.locator('#allowance')).toHaveText('Runs remaining: 8');
+  await expect(frame.locator('#allowance')).toHaveText('Runs remaining: 98');
   await expect(frame.locator('#grading')).toContainText('Output check passed', {timeout:15000});
   await expect(frame.locator('#files a')).toHaveCount(3);
   await frame.locator('.cm-content').fill('');

@@ -1,4 +1,4 @@
-const RUN_LIMIT = 10;
+const RUN_LIMIT = 100;
 export class RunState {
   constructor() { this.remaining = RUN_LIMIT; this.active = false; this.loading = true; this.attempt = 0; this.code = ''; }
   edit(code) {

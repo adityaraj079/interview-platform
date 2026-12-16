@@ -158,7 +158,7 @@ save_csv("empty.csv", header, empty)""", language='python')
         st.code("""numbers.to_csv("numbers.csv", index=False)
 characters.to_csv("characters.csv", index=False)
 empty.to_csv("empty.csv", index=False)""", language='python')
-st.write('You have 10 runs. Clear the entire editor to reset your allowance to 10.')
+st.write('You have 100 runs. Clear the entire editor to reset your allowance to 100.')
 from components.python_editor import python_editor, BUILD
 if not (BUILD / 'index.html').exists():
     st.error('Bundled editor assets are missing. Restore the components/python_editor/static folder from the project.')

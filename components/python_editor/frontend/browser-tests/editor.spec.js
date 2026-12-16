@@ -22,7 +22,7 @@ test('real Pyodide worker: snapshot, rerun stability, resets, errors, timeout', 
   await code(page, 'print("ordinary edit")');
   await expect(page.locator('#runtime')).toHaveText('Python ready', {timeout:90000});
   await expect(page.locator('#run')).toBeEnabled();
-  await expect(page.locator('#allowance')).toHaveText('Runs remaining: 9');
+  await expect(page.locator('#allowance')).toHaveText('Runs remaining: 99');
   const first = await page.evaluate(() => window.reports[0].reports[0]);
   expect(first.code).toBe('print("sample")');
   await page.evaluate(id => window.postMessage({type:'streamlit:render', args:{session_id:'test', acknowledged:[id], results:{[id]:{verdict:'Output check passed',expected:'1 0 0'}}}}, '*'), first.attempt_id);
@@ -33,9 +33,9 @@ test('real Pyodide worker: snapshot, rerun stability, resets, errors, timeout', 
   await expect(page.locator('#status')).toContainText('Error');
   await expect(page.locator('#stderr')).toContainText('ValueError');
   await code(page, 'print("edited after two runs")');
-  await expect(page.locator('#allowance')).toHaveText('Runs remaining: 8');
+  await expect(page.locator('#allowance')).toHaveText('Runs remaining: 98');
   await code(page, ''); await expect(page.locator('#runtime')).toHaveText('Python ready', {timeout:90000});
-  await expect(page.locator('#allowance')).toHaveText('Runs remaining: 10');
+  await expect(page.locator('#allowance')).toHaveText('Runs remaining: 100');
   await code(page, 'while True: pass'); await page.locator('#run').click();
   await expect(page.locator('.cm-content')).toHaveAttribute('contenteditable', 'false');
   await expect(page.locator('#status')).toContainText('Timed out', {timeout:10000});
@@ -46,7 +46,7 @@ test('load failure does not consume run', async ({page}) => {
   await page.goto('http://127.0.0.1:5173');
   await page.evaluate(() => window.postMessage({type:'streamlit:render', args:{session_id:'failure'}}, '*'));
   await expect(page.locator('#runtime')).toContainText('loading failed');
-  await expect(page.locator('#allowance')).toHaveText('Runs remaining: 10');
+  await expect(page.locator('#allowance')).toHaveText('Runs remaining: 100');
 });
 test('syntax errors, exact stream capture, output truncation and fresh globals', async ({page}) => {
   await boot(page);
